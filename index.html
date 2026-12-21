@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#A66D80">
+    <title>Minha Agenda</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+    <header>
+        <h1>Minha Agenda</h1>
+    </header>
+    <main>
+        <div class="visualizacoes">
+            <button data-modo="dia">Dia</button>
+            <button data-modo="semana">Semana</button>
+            <button data-modo="mes" class="ativo">Mês</button>
+        </div>
+        <div class="navegacao-calendario">
+            <button id="mes-anterior" aria-label="Voltar">&lsaquo;</button>
+            <h2 id="mes-ano"></h2>
+            <button id="proximo-mes" aria-label="Avançar">&rsaquo;</button>
+        </div>
+        <button id="ir-hoje" class="botao-hoje">Hoje</button>
+        <section id="painel-mensal">
+            <div class="dias-semana">
+                <div>Dom</div>
+                <div>Seg</div>
+                <div>Ter</div>
+                <div>Qua</div>
+                <div>Qui</div>
+                <div>Sex</div>
+                <div>Sáb</div>
+            </div>
+            <div id="calendario" class="calendario"></div>
+        </section>
+        <section id="painel-semanal" hidden></section>
+        <section id="painel-diario" class="agenda-dia">
+            <h2 id="data-selecionada"></h2>
+            <button id="novo-agendamento" class="botao-principal">+ Novo agendamento</button>
+            <div id="lista-horarios"></div>
+        </section>
+        <dialog id="janela-agendamento">
+            <form id="form-agendamento">
+                <h2 id="titulo-formulario">Novo agendamento</h2>
+                <label for="data">Data</label>
+                <input type="date" id="data" required>
+                <label for="cliente">Nome da cliente</label>
+                <input type="text" id="cliente" list="lista-clientes" placeholder="Nome da cliente" autocomplete="off" required>
+                <datalist id="lista-clientes"></datalist>
+                <label for="servico">Serviço</label>
+                <input type="text" id="servico" list="lista-servicos" placeholder="Escolha ou digite um serviço" required>
+                <datalist id="lista-servicos"></datalist>
+                <label for="horario">Horário</label>
+                <select id="horario" required></select>
+                <label for="duracao">Duração</label>
+                <select id="duracao" required></select>
+                <button type="submit" class="botao-principal">Salvar agendamento</button>
+                <button type="button" id="whatsapp" class="botao-whatsapp" hidden>Confirmar pelo WhatsApp</button>
+                <button type="button" id="excluir-agendamento" class="botao-excluir" hidden>Excluir agendamento</button>
+                <button type="button" id="cancelar-agendamento" class="botao-secundario">Fechar</button>
+            </form>
+        </dialog>
+        <section class="backup">
+            <h3>Meus dados</h3>
+            <button id="exportar" class="botao-secundario">Fazer backup</button>
+            <button id="importar" class="botao-secundario">Restaurar backup</button>
+            <input type="file" id="arquivo-backup" accept=".json,application/json" hidden>
+        </section>
+        <p id="aviso" role="alert" hidden></p>
+    </main>
+    <script src="script.js"></script>
+    <script>
+        if ("serviceWorker" in navigator && location.protocol !== "file:") {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker.register("./service-worker.js")
+                    .catch(erro => console.error("Falha na instalação offline:", erro));
+            });
+        }
+    </script>
+</body>
+</html>

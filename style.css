@@ -1,0 +1,380 @@
+
+:root {
+    --principal: #A66D80;
+    --escuro: #875364;
+    --fundo: #FAF8F5;
+    --texto: #333333;
+    --rosa-claro: #EEDCE3;
+    --borda: #E8DDE1;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    background-color: var(--fundo);
+    color: var(--texto);
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+}
+
+header {
+    background-color: var(--principal);
+    color: white;
+    text-align: center;
+    padding: 20px;
+}
+
+header h1 {
+    font-size: 24px;
+    margin: 0;
+}
+
+main {
+    max-width: 900px;
+    margin: auto;
+    padding: 20px;
+}
+
+h2 {
+    font-size: 20px;
+    margin: 0;
+    text-align: center;
+}
+
+button, input, select {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+    border: none;
+    border-radius: 8px;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 2px solid var(--escuro);
+    outline-offset: 3px;
+}
+
+.visualizacoes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    padding: 5px;
+    background-color: #EDE5E7;
+    border-radius: 10px;
+    margin-bottom: 20px;
+}
+
+.visualizacoes button {
+    background-color: transparent;
+    padding: 12px;
+    color: var(--escuro);
+}
+
+.visualizacoes button.ativo {
+    background-color: var(--principal);
+    color: white;
+}
+
+.navegacao-calendario {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.navegacao-calendario button {
+    background-color: var(--principal);
+    color: white;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    font-size: 26px;
+}
+
+.navegacao-calendario button:hover {
+    background-color: var(--escuro);
+}
+
+.botao-hoje {
+    display: block;
+    margin: 12px auto;
+    padding: 8px 20px;
+    background-color: var(--rosa-claro);
+    color: var(--escuro);
+}
+
+.dias-semana {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+    text-align: center;
+    color: var(--principal);
+    font-weight: bold;
+    margin-top: 20px;
+}
+
+.calendario {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+    margin-top: 15px;
+}
+
+.dia {
+    background-color: white;
+    color: var(--texto);
+    border: 1px solid var(--borda);
+    border-radius: 8px;
+    min-height: 64px;
+    padding: 5px;
+    font-size: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.dia:hover {
+    background-color: var(--rosa-claro);
+}
+
+.dia.hoje {
+    border: 2px solid var(--principal);
+    font-weight: bold;
+}
+
+.dia.selecionado {
+    background-color: var(--principal);
+    color: white;
+}
+
+.indicador {
+    font-size: 11px;
+    font-weight: bold;
+    background-color: var(--rosa-claro);
+    color: var(--escuro);
+    border-radius: 10px;
+    padding: 2px 7px;
+}
+
+.agenda-dia {
+    background-color: white;
+    border-radius: 12px;
+    padding: 20px;
+    margin-top: 25px;
+}
+
+.agenda-dia h2 {
+    color: var(--principal);
+    text-transform: capitalize;
+    font-size: 18px;
+}
+
+.botao-principal {
+    background-color: var(--principal);
+    color: white;
+    padding: 14px;
+    width: 100%;
+    margin-top: 15px;
+    font-weight: bold;
+}
+
+.botao-principal:hover {
+    background-color: var(--escuro);
+}
+
+#lista-horarios {
+    display: grid;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+.horario {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 14px;
+    background-color: var(--fundo);
+    border: 1px solid var(--borda);
+    color: var(--texto);
+    text-align: left;
+    min-height: 50px;
+}
+
+.horario:hover {
+    background-color: var(--rosa-claro);
+}
+
+.horario.ocupado {
+    background-color: var(--rosa-claro);
+    border-color: var(--principal);
+}
+
+.hora {
+    min-width: 45px;
+    font-weight: bold;
+}
+
+.detalhe-horario {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-wrap: anywhere;
+}
+
+.detalhe-horario small {
+    color: #666666;
+}
+
+.disponivel {
+    color: #667467;
+}
+
+.dia-semana-card {
+    background-color: white;
+    padding: 16px;
+    margin-top: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--borda);
+}
+
+.dia-semana-card h3 {
+    color: var(--escuro);
+    text-transform: capitalize;
+    margin-top: 0;
+}
+
+.resumo-compromisso {
+    background-color: var(--rosa-claro);
+    border-left: 4px solid var(--principal);
+    padding: 12px;
+    border-radius: 6px;
+    margin: 8px 0;
+    overflow-wrap: anywhere;
+}
+
+dialog {
+    border: none;
+    border-radius: 16px;
+    width: calc(100% - 32px);
+    max-width: 450px;
+    padding: 22px;
+    background-color: var(--fundo);
+    color: var(--texto);
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.45);
+}
+
+#form-agendamento {
+    display: grid;
+    gap: 10px;
+}
+
+#form-agendamento h2 {
+    color: var(--escuro);
+    margin-bottom: 10px;
+}
+
+#form-agendamento label {
+    font-weight: bold;
+    font-size: 14px;
+    margin-top: 5px;
+}
+
+#form-agendamento input,
+#form-agendamento select {
+    width: 100%;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--borda);
+    border-radius: 8px;
+    font-size: 16px;
+    background-color: white;
+    color: var(--texto);
+}
+
+.botao-secundario {
+    background-color: #E9E5E5;
+    color: var(--texto);
+    padding: 12px;
+}
+
+.botao-excluir {
+    background-color: #B94A48;
+    color: white;
+    padding: 12px;
+}
+
+.botao-whatsapp {
+    background-color: #218C54;
+    color: white;
+    padding: 12px;
+}
+
+.backup {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 25px;
+    padding: 15px;
+}
+
+.backup h3 {
+    width: 100%;
+    text-align: center;
+    font-size: 15px;
+    color: #777777;
+    margin: 0;
+}
+
+#aviso {
+    background-color: #FDE5DB;
+    color: #873E28;
+    padding: 15px;
+    border-radius: 8px;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 480px) {
+    main {
+        padding: 12px;
+    }
+
+    .dia {
+        min-height: 50px;
+        font-size: 14px;
+    }
+
+    .dias-semana {
+        font-size: 12px;
+    }
+
+    .agenda-dia {
+        padding: 12px;
+    }
+
+    .navegacao-calendario h2 {
+        font-size: 17px;
+    }
+
+    .horario {
+        padding: 12px;
+        gap: 10px;
+    }
+}
