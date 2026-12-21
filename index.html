@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#A66D80">
     <title>Minha Agenda</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=2">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-192.png">
@@ -14,7 +14,32 @@
     <header>
         <h1>Minha Agenda</h1>
     </header>
-    <main>
+    <section id="tela-login" class="tela-login">
+        <form id="form-login" class="cartao-login">
+            <img src="icon-192.png" alt="" width="64" height="64">
+            <h2>Entre na sua agenda</h2>
+            <label for="email-login">E-mail</label>
+            <input id="email-login" type="email" autocomplete="username" required>
+            <label for="senha-login">Senha</label>
+            <input id="senha-login" type="password" autocomplete="current-password" required>
+            <button id="entrar" type="submit" class="botao-principal" disabled>Entrar</button>
+            <button id="recuperar-senha" type="button" class="botao-secundario" disabled>Esqueci a senha</button>
+            <p id="estado-login" role="status">Carregando sua agenda...</p>
+        </form>
+    </section>
+    <main id="app-agenda" hidden>
+        <div class="conta-agenda">
+            <div>
+                <span id="conta-email"></span>
+                <p id="estado-sync" role="status" aria-live="polite">Carregando...</p>
+            </div>
+            <button id="sair-conta" class="botao-secundario">Sair</button>
+        </div>
+        <section id="painel-sync" class="painel-sync">
+            <p id="detalhe-sync" hidden></p>
+            <button id="sincronizar" class="botao-secundario">Sincronizar agora</button>
+            <button id="resolver-sync" class="botao-secundario" hidden>Revisar conflito</button>
+        </section>
         <div class="visualizacoes">
             <button data-modo="dia">Dia</button>
             <button data-modo="semana">Semana</button>
@@ -69,11 +94,25 @@
             <h3>Meus dados</h3>
             <button id="exportar" class="botao-secundario">Fazer backup</button>
             <button id="importar" class="botao-secundario">Restaurar backup</button>
+            <button id="legado" class="botao-secundario" hidden>Importar agenda anterior</button>
+            <button id="copia-seguranca" class="botao-secundario" hidden>Baixar cópia de recuperação</button>
             <input type="file" id="arquivo-backup" accept=".json,application/json" hidden>
         </section>
         <p id="aviso" role="alert" hidden></p>
     </main>
-    <script src="script.js"></script>
+    <dialog id="janela-aviso" class="janela-aviso" aria-labelledby="titulo-aviso" aria-describedby="texto-aviso">
+        <h2 id="titulo-aviso"></h2>
+        <p id="texto-aviso"></p>
+        <div class="acoes-aviso">
+            <button type="button" id="confirmar-aviso" class="botao-principal">OK</button>
+            <button type="button" id="cancelar-aviso" class="botao-secundario" hidden>Cancelar</button>
+        </div>
+    </dialog>
+    <script defer crossorigin="anonymous" src="https://www.gstatic.com/firebasejs/12.11.0/firebase-app-compat.js"></script>
+    <script defer crossorigin="anonymous" src="https://www.gstatic.com/firebasejs/12.11.0/firebase-auth-compat.js"></script>
+    <script defer crossorigin="anonymous" src="https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore-compat.js"></script>
+    <script defer src="script.js?v=2"></script>
+    <script defer src="sync.js?v=2"></script>
     <script>
         if ("serviceWorker" in navigator && location.protocol !== "file:") {
             window.addEventListener("load", () => {

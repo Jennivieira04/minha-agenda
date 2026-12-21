@@ -17,38 +17,32 @@ const servicosIniciais = [
 ];
 
 const CHAVE = "minha-agenda-v1";
-
 let dataSelecionada = new Date();
 let modo = "mes";
 let editando = null;
-let armazenamentoComErro = false;
+let dados = dadosVazios();
 
-let dados = carregarDados();
-
-function carregarDados() {
-    try {
-        const salvos = localStorage.getItem(CHAVE);
-
-        if (salvos) {
-            const resultado = JSON.parse(salvos);
-
-            if (!validarBackup(resultado)) {
-                throw new Error("Dados inválidos");
-            }
-
-            return resultado;
-        }
-
-    } catch (erro) {
-        armazenamentoComErro = true;
-    }
-
-    return {
-        agendamentos: [],
-        clientes: [],
-        servicos: [...servicosIniciais]
-    };
+function dadosVazios() {
+    return { agendamentos: [], clientes: [], servicos: [...servicosIniciais] };
 }
+
+function mensagem(texto, titulo = "Minha Agenda", confirmar = false, rotulo = "OK", perigoso = false) {
+    const janela = $("janela-aviso");
+    if (janela.open) return Promise.resolve(false);
+    $("titulo-aviso").textContent = titulo;
+    $("texto-aviso").textContent = texto;
+    $("confirmar-aviso").textContent = rotulo;
+    $("confirmar-aviso").className = perigoso ? "botao-excluir" : "botao-principal";
+    $("cancelar-aviso").hidden = !confirmar;
+    return new Promise(resolve => {
+        janela.returnValue = "";
+        janela.addEventListener("close", () => resolve(janela.returnValue === "sim"), { once: true });
+        janela.showModal();
+    });
+}
+$("confirmar-aviso").onclick = () => $("janela-aviso").close("sim");
+$("cancelar-aviso").onclick = () => $("janela-aviso").close("nao");
+function aviso(texto, titulo) { return mensagem(texto, titulo); }
 
 function validarBackup(objeto) {
     if (!objeto ||
@@ -72,6 +66,7 @@ function validarBackup(objeto) {
         if (!item ||
             typeof item.id !== "string" ||
             ids.has(item.id) ||
+            typeof item.data !== "string" ||
             !/^\d{4}-\d{2}-\d{2}$/.test(item.data) ||
             chaveData(converterData(item.data)) !== item.data ||
             typeof item.cliente !== "string" ||
@@ -91,35 +86,19 @@ function validarBackup(objeto) {
         ids.add(item.id);
     }
 
-    return !objeto.agendamentos.some((item, indice) =>
-        objeto.agendamentos.slice(indice + 1).some(outro =>
-            item.data === outro.data &&
-            item.inicio < outro.inicio + outro.duracao &&
-            item.inicio + item.duracao > outro.inicio
-        )
-    );
+    const ordenados = [...objeto.agendamentos].sort((a,b) =>
+        a.data.localeCompare(b.data) || a.inicio - b.inicio);
+    return !ordenados.some((item, i) => i > 0 &&
+        item.data === ordenados[i-1].data &&
+        item.inicio < ordenados[i-1].inicio + ordenados[i-1].duracao);
 }
 
 function salvarDados(novosDados, restaurando = false) {
-    if (armazenamentoComErro && !restaurando) {
-        alert("Existe um problema com os dados salvos. Restaure um backup antes de continuar.");
+    if (!validarBackup(novosDados)) {
+        aviso("Os dados são inválidos ou apresentam horários sobrepostos.");
         return false;
     }
-
-    try {
-        localStorage.setItem(CHAVE, JSON.stringify(novosDados));
-
-        dados = novosDados;
-        armazenamentoComErro = false;
-
-        $("aviso").hidden = true;
-
-        return true;
-
-    } catch (erro) {
-        alert("Não foi possível salvar os dados.");
-        return false;
-    }
+    return salvarLocal(novosDados, restaurando);
 }
 
 function chaveData(data) {
@@ -463,15 +442,19 @@ $("form-agendamento").addEventListener("submit", evento => {
     const duracao = Number($("duracao").value);
 
     if (!data || !cliente || !servico) {
-        alert("Preencha todas as informações.");
+        aviso("Preencha todas as informações.");
         return;
     }
 
     if (inicio + duracao > 1200) {
-        alert("O atendimento precisa terminar até as 20h.");
+        aviso("O atendimento precisa terminar até as 20h.");
         return;
     }
 
+    if (editando && !mesmoItem(editando, dados.agendamentos.find(a => a.id === editando.id))) {
+        aviso("Este agendamento mudou em outro aparelho. Feche a janela e abra novamente.");
+        return;
+    }
     const conflito = dados.agendamentos.some(item =>
         item.id !== editando?.id &&
         item.data === data &&
@@ -480,7 +463,7 @@ $("form-agendamento").addEventListener("submit", evento => {
     );
 
     if (conflito) {
-        alert("Já existe um atendimento nesse horário!");
+        aviso("Já existe um atendimento nesse horário!");
         return;
     }
 
@@ -517,10 +500,16 @@ $("form-agendamento").addEventListener("submit", evento => {
     }
 });
 
-$("excluir-agendamento").addEventListener("click", () => {
+$("excluir-agendamento").addEventListener("click", async () => {
     if (!editando) return;
 
-    if (!confirm("Deseja excluir este agendamento?")) return;
+    const alvo = editando;
+    if (!await mensagem("Excluir o agendamento de " + alvo.cliente + "?",
+        "Excluir agendamento?", true, "Excluir", true)) return;
+    if (!editando || !mesmoItem(alvo, dados.agendamentos.find(a => a.id === alvo.id))) {
+        aviso("O agendamento mudou. Abra-o novamente antes de excluir.");
+        return;
+    }
 
     const novosDados = {
         ...dados,
@@ -558,9 +547,9 @@ $("whatsapp").addEventListener("click", () => {
     window.open(url, "_blank", "noopener,noreferrer");
 });
 
-$("exportar").addEventListener("click", () => {
+function baixarBackup(conteudo = dados, prefixo = "agenda-backup") {
     const arquivo = new Blob(
-        [JSON.stringify(dados, null, 2)],
+        [JSON.stringify(conteudo, null, 2)],
         { type: "application/json" }
     );
 
@@ -568,7 +557,7 @@ $("exportar").addEventListener("click", () => {
     const link = document.createElement("a");
 
     link.href = url;
-    link.download = "agenda-backup-" +
+    link.download = prefixo + "-" +
         chaveData(new Date()) + ".json";
 
     document.body.appendChild(link);
@@ -576,7 +565,8 @@ $("exportar").addEventListener("click", () => {
     link.remove();
 
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
+}
+$("exportar").addEventListener("click", () => baixarBackup());
 
 $("importar").addEventListener("click", () => {
     $("arquivo-backup").click();
@@ -594,17 +584,18 @@ $("arquivo-backup").addEventListener("change", async evento => {
             throw new Error("Arquivo inválido");
         }
 
-        if (!confirm(
-            "Restaurar o backup substituirá os dados atuais. Continuar?"
-        )) return;
+        if (!await mensagem("O backup substituirá os dados atuais. Guarde uma cópia antes de prosseguir. Continuar?",
+            "Restaurar backup?", true, "Restaurar", true)) return;
+        if (!guardarCopia(dados)) return;
+        baixarBackup(dados, "agenda-antes-da-restauracao");
 
         if (salvarDados(restaurado, true)) {
             renderizar();
-            alert("Backup restaurado com sucesso!");
+            aviso("Backup restaurado neste aparelho. Confira a situação da sincronização.");
         }
 
     } catch (erro) {
-        alert("Não foi possível restaurar este arquivo.");
+        aviso("Não foi possível restaurar este arquivo.");
 
     } finally {
         evento.target.value = "";
@@ -656,13 +647,6 @@ for (let minutos = 30; minutos <= 720; minutos += 30) {
         (resto ? resto + " min" : "");
 
     $("duracao").appendChild(opcao);
-}
-
-if (armazenamentoComErro) {
-    $("aviso").textContent =
-        "Não foi possível carregar os dados salvos. Verifique o armazenamento ou restaure um backup.";
-
-    $("aviso").hidden = false;
 }
 
 renderizar();
