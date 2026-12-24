@@ -400,3 +400,10 @@ dialog::backdrop {
 .acoes-aviso .botao-principal { margin: 0; }
 .acoes-aviso button { width: 100%; }
 button:disabled { opacity: .55; cursor: not-allowed; }
+
+/* Clientes fixas */
+.config-recorrencia { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--borda); border-radius: 10px; background: #fff; }
+#config-fim { display: grid; gap: 8px; }
+.nota-recorrencia { margin: 0; font-size: 13px; line-height: 1.45; color: var(--escuro); }
+.marcador-fixa { display: inline-block; width: fit-content; margin-top: 3px; font-size: 12px; font-weight: bold; color: var(--escuro); }
+#previa-recorrencia[data-erro="true"] { color: #a33939; }

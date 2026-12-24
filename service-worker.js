@@ -1,8 +1,8 @@
-const CACHE = "minha-agenda-static-v2";
+const CACHE = "minha-agenda-static-v3";
 const BASE = new URL("./", self.registration.scope);
 const SDK = "https://www.gstatic.com/firebasejs/12.11.0/";
 const ARQUIVOS = [
-    "./index.html", "./style.css?v=2", "./script.js?v=2", "./sync.js?v=2",
+    "./index.html", "./style.css?v=3", "./script.js?v=3", "./sync.js?v=3",
     "./manifest.json", "./icon-192.png", "./icon-512.png",
     SDK+"firebase-app-compat.js", SDK+"firebase-auth-compat.js", SDK+"firebase-firestore-compat.js"
 ].map(a=>new URL(a,BASE).href);

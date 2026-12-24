@@ -291,7 +291,7 @@ function gerarSemana() {
                 "resumo-compromisso",
                 formatarHorario(item.inicio) + " – " +
                 formatarHorario(item.inicio + item.duracao) +
-                " | " + item.cliente + " — " + item.servico
+                " | " + item.cliente + " — " + item.servico + (serieDe(item) ? " · Fixa" : "")
             );
 
             card.appendChild(resumo);
@@ -351,6 +351,9 @@ function gerarHorarios() {
                     formatarHorario(item.inicio + item.duracao)
                 )
             );
+            if (serieDe(item)) {
+                detalhe.appendChild(criarElemento("span", "marcador-fixa", "Fixa · " + rotulosRepeticao[serieDe(item).tipo]));
+            }
 
         } else {
             detalhe.appendChild(
@@ -404,6 +407,112 @@ function atualizarSugestoes() {
     });
 }
 
+// A identificação da série fica no próprio ID: a V2 e o Firebase
+// já preservam esse campo. Assim o backup antigo continua compatível.
+const rotulosRepeticao = { semanal: "Semanal", quinzenal: "Quinzenal", mensal: "Mensal" };
+
+function novoId() {
+    return crypto.randomUUID ? crypto.randomUUID().replaceAll("-", "") :
+        Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, "0")).join("");
+}
+
+function serieDe(item) {
+    const m = /^fixa_(semanal|quinzenal|mensal)_([a-f0-9]{32})_[a-f0-9]{32}$/.exec(item?.id || "");
+    return m ? { chave: m[1] + "_" + m[2], tipo: m[1] } : null;
+}
+
+function dataValida(texto) {
+    return typeof texto === "string" && /^\d{4}-\d{2}-\d{2}$/.test(texto) &&
+        chaveData(converterData(texto)) === texto;
+}
+
+function datasRecorrentes(inicio, fim, tipo) {
+    if (!dataValida(inicio) || !dataValida(fim) || fim < inicio || !rotulosRepeticao[tipo]) {
+        throw Error("Escolha uma data final igual ou posterior ao primeiro atendimento.");
+    }
+    const origem = converterData(inicio);
+    const maximo = new Date(origem);
+    maximo.setFullYear(maximo.getFullYear() + 2);
+    if (fim > chaveData(maximo)) throw Error("Escolha um período de até 2 anos por série.");
+
+    const lista = [];
+    for (let i = 0; i < 110; i++) {
+        let d = new Date(origem);
+        if (tipo === "mensal") {
+            d = new Date(origem.getFullYear(), origem.getMonth() + i, 1);
+            const ultimo = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+            d.setDate(Math.min(origem.getDate(), ultimo));
+        } else {
+            d.setDate(origem.getDate() + i * (tipo === "semanal" ? 7 : 14));
+        }
+        const chave = chaveData(d);
+        if (chave > fim) break;
+        lista.push(chave);
+    }
+    return lista;
+}
+
+function itensDaSerie(alvo, escopo, lista = dados.agendamentos) {
+    const serie = serieDe(alvo);
+    if (!serie || escopo !== "futuros") return lista.filter(a => a.id === alvo.id);
+    return lista.filter(a => serieDe(a)?.chave === serie.chave && a.data >= alvo.data)
+        .sort((a, b) => a.data.localeCompare(b.data) || a.id.localeCompare(b.id));
+}
+
+function conflitosDosNovos(novos, existentes) {
+    const conflitos = new Set();
+    const todos = [...existentes];
+    for (const novo of novos) {
+        if (todos.some(a => a.data === novo.data &&
+            novo.inicio < a.inicio + a.duracao && novo.inicio + novo.duracao > a.inicio)) {
+            conflitos.add(novo.data);
+        }
+        todos.push(novo);
+    }
+    return [...conflitos].sort();
+}
+
+function atualizarPreviaRecorrencia() {
+    const repetir = !$("config-recorrencia").hidden && $("repeticao").value !== "nenhuma";
+    $("config-fim").hidden = !repetir;
+    $("repetir-ate").disabled = !repetir;
+    $("repetir-ate").required = repetir;
+    if (!repetir) return;
+    const inicio = $("data").value;
+    $("repetir-ate").min = inicio;
+    const previa = $("previa-recorrencia");
+    try {
+        const lista = datasRecorrentes(inicio, $("repetir-ate").value, $("repeticao").value);
+        previa.dataset.erro = "false";
+        previa.textContent = lista.length + " atendimento(s), de " +
+            converterData(lista[0]).toLocaleDateString("pt-BR") + " até " +
+            converterData(lista[lista.length-1]).toLocaleDateString("pt-BR") +
+            ($("repeticao").value === "mensal" ? ". Em meses mais curtos, usa o último dia do mês." : ".");
+    } catch(e) {
+        previa.dataset.erro = "true";
+        previa.textContent = e.message;
+    }
+}
+
+function atualizarEscopo() {
+    const futuros = !$("config-escopo").hidden && $("escopo-serie").value === "futuros";
+    $("data").disabled = futuros;
+    if (futuros && editando) $("data").value = editando.data;
+    $("nota-escopo").hidden = !futuros;
+}
+$("repeticao").addEventListener("change", atualizarPreviaRecorrencia);
+$("repetir-ate").addEventListener("input", atualizarPreviaRecorrencia);
+$("data").addEventListener("input", () => {
+    if (dataValida($("data").value)) {
+        const fim = String(converterData($("data").value).getFullYear()) + "-12-31";
+        if (!$("repetir-ate").value || $("repetir-ate").value < $("data").value)
+            $("repetir-ate").value = fim;
+    }
+    atualizarPreviaRecorrencia();
+});
+$("escopo-serie").addEventListener("change", atualizarEscopo);
+
+
 function abrirAgendamento(minutos = 480, item = null) {
     editando = item;
 
@@ -429,10 +538,19 @@ function abrirAgendamento(minutos = 480, item = null) {
     $("excluir-agendamento").hidden = !item;
     $("whatsapp").hidden = !item;
 
+    const serie = serieDe(item);
+    $("config-recorrencia").hidden = !!serie;
+    $("config-escopo").hidden = !serie;
+    $("repeticao").value = "nenhuma";
+    $("escopo-serie").value = "unico";
+    $("repetir-ate").value = $("data").value.slice(0, 4) + "-12-31";
+    $("info-serie").textContent = serie ? "Cliente fixa · " + rotulosRepeticao[serie.tipo] : "";
+    atualizarEscopo();
+    atualizarPreviaRecorrencia();
     $("janela-agendamento").showModal();
 }
 
-$("form-agendamento").addEventListener("submit", evento => {
+$("form-agendamento").addEventListener("submit", async evento => {
     evento.preventDefault();
 
     const data = $("data").value;
@@ -441,88 +559,98 @@ $("form-agendamento").addEventListener("submit", evento => {
     const inicio = Number($("horario").value);
     const duracao = Number($("duracao").value);
 
-    if (!data || !cliente || !servico) {
+    if (!dataValida(data) || !cliente || !servico) {
         aviso("Preencha todas as informações.");
         return;
     }
-
-    if (inicio + duracao > 1200) {
-        aviso("O atendimento precisa terminar até as 20h.");
+    if (!Number.isInteger(inicio) || inicio < 480 || inicio % 30 ||
+        !Number.isInteger(duracao) || duracao < 30 || duracao % 30 || inicio + duracao > 1200) {
+        aviso("Escolha um horário e duração válidos. O atendimento precisa terminar até as 20h.");
         return;
     }
 
-    if (editando && !mesmoItem(editando, dados.agendamentos.find(a => a.id === editando.id))) {
+    const alvo = editando;
+    const serie = serieDe(alvo);
+    const escopo = serie ? $("escopo-serie").value : "unico";
+    if (alvo && !mesmoItem(alvo, dados.agendamentos.find(a => a.id === alvo.id))) {
         aviso("Este agendamento mudou em outro aparelho. Feche a janela e abra novamente.");
         return;
     }
-    const conflito = dados.agendamentos.some(item =>
-        item.id !== editando?.id &&
-        item.data === data &&
-        inicio < item.inicio + item.duracao &&
-        inicio + duracao > item.inicio
-    );
+    const anteriores = itensDaSerie(alvo || {id: ""}, escopo);
+    const remover = new Set(anteriores.map(a => a.id));
+    const tipo = serie ? "nenhuma" : $("repeticao").value;
+    const campos = { cliente, servico, inicio, duracao };
+    let novos;
+    try {
+        if (tipo !== "nenhuma") {
+            const datas = datasRecorrentes(data, $("repetir-ate").value, tipo);
+            if (datas.length < 2) {
+                aviso("O período inclui apenas um atendimento. Escolha uma data final maior ou não repetir.");
+                return;
+            }
+            const grupo = novoId();
+            novos = datas.map(d => ({ id: "fixa_" + tipo + "_" + grupo + "_" + novoId(),
+                data: d, ...campos }));
+        } else if (serie && escopo === "futuros") {
+            novos = anteriores.map(a => ({ ...a, ...campos }));
+        } else {
+            novos = [{ id: alvo?.id || novoId(), data, ...campos }];
+        }
+    } catch(e) { aviso(e.message); return; }
 
-    if (conflito) {
-        aviso("Já existe um atendimento nesse horário!");
+    const conflitos = conflitosDosNovos(novos, dados.agendamentos.filter(a => !remover.has(a.id)));
+    if (conflitos.length) {
+        const amostra = conflitos.slice(0, 6).map(d => converterData(d).toLocaleDateString("pt-BR")).join(", ");
+        aviso("Já existe um atendimento nesse horário em: " + amostra +
+            (conflitos.length > 6 ? " (e outras " + (conflitos.length - 6) + " datas)" : "") +
+            ". Nenhum atendimento foi alterado. Escolha outro horário ou ajuste o período.", "Conflito de horários");
         return;
     }
 
-    const id = editando?.id ||
-        Date.now().toString(36) +
-        Math.random().toString(36).slice(2);
-
-    const novoCompromisso = {
-        id,
-        data,
-        cliente,
-        servico,
-        inicio,
-        duracao
-    };
-
+    // Confirma alterações de várias datas; recusa salvar uma versão desatualizada.
+    const antes = dados;
+    if (novos.length > 1 && !await mensagem(
+        (tipo !== "nenhuma" ? "Criar " : "Atualizar ") + novos.length +
+        " atendimentos? Nenhum atendimento de outras clientes será substituído.",
+        "Confirmar série", true, "Confirmar")) return;
+    if (!iguais(dados, antes) || editando !== alvo) {
+        aviso("A agenda mudou durante a confirmação. Abra o formulário novamente e revise.");
+        return;
+    }
     const novosDados = {
-        agendamentos: [
-            ...dados.agendamentos.filter(item => item.id !== id),
-            novoCompromisso
-        ],
-
+        agendamentos: [...dados.agendamentos.filter(a => !remover.has(a.id)), ...novos],
         clientes: [...new Set([...dados.clientes, cliente])],
-
         servicos: [...new Set([...dados.servicos, servico])]
     };
-
     if (salvarDados(novosDados)) {
         $("janela-agendamento").close();
-
         selecionarData(converterData(data));
-
         editando = null;
     }
 });
 
 $("excluir-agendamento").addEventListener("click", async () => {
     if (!editando) return;
-
     const alvo = editando;
-    if (!await mensagem("Excluir o agendamento de " + alvo.cliente + "?",
-        "Excluir agendamento?", true, "Excluir", true)) return;
-    if (!editando || !mesmoItem(alvo, dados.agendamentos.find(a => a.id === alvo.id))) {
+    const escopo = serieDe(alvo) ? $("escopo-serie").value : "unico";
+    const anteriores = itensDaSerie(alvo, escopo);
+    if (!mesmoItem(alvo, anteriores.find(a => a.id === alvo.id))) {
         aviso("O agendamento mudou. Abra-o novamente antes de excluir.");
         return;
     }
-
-    const novosDados = {
-        ...dados,
-        agendamentos: dados.agendamentos.filter(
-            item => item.id !== editando.id
-        )
-    };
-
+    const antes = dados;
+    if (!await mensagem("Excluir " + anteriores.length + " atendimento(s) da cliente " + alvo.cliente +
+        (escopo === "futuros" ? " a partir da data selecionada? Os anteriores serão mantidos." : "?"),
+        "Excluir agendamento?", true, "Excluir", true)) return;
+    if (!iguais(dados, antes) || editando !== alvo) {
+        aviso("A agenda mudou. Abra o atendimento novamente antes de excluir.");
+        return;
+    }
+    const ids = new Set(anteriores.map(a => a.id));
+    const novosDados = { ...dados, agendamentos: dados.agendamentos.filter(a => !ids.has(a.id)) };
     if (salvarDados(novosDados)) {
         $("janela-agendamento").close();
-
         editando = null;
-
         renderizar();
     }
 });

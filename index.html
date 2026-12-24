@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#A66D80">
     <title>Minha Agenda</title>
-    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="style.css?v=3">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-192.png">
@@ -84,6 +84,29 @@
                 <select id="horario" required></select>
                 <label for="duracao">Duração</label>
                 <select id="duracao" required></select>
+                <section id="config-recorrencia" class="config-recorrencia">
+                    <label for="repeticao">Repetir agendamento</label>
+                    <select id="repeticao">
+                        <option value="nenhuma">Não repetir</option>
+                        <option value="semanal">Toda semana</option>
+                        <option value="quinzenal">A cada 2 semanas (quinzenal)</option>
+                        <option value="mensal">Todo mês</option>
+                    </select>
+                    <div id="config-fim" hidden>
+                        <label for="repetir-ate">Repetir até (inclusive)</label>
+                        <input type="date" id="repetir-ate" disabled>
+                        <p id="previa-recorrencia" class="nota-recorrencia" role="status"></p>
+                    </div>
+                </section>
+                <section id="config-escopo" class="config-recorrencia" hidden>
+                    <p id="info-serie" class="nota-recorrencia"></p>
+                    <label for="escopo-serie">Aplicar edição ou exclusão a</label>
+                    <select id="escopo-serie">
+                        <option value="unico">Somente este atendimento</option>
+                        <option value="futuros">Este e os próximos da série</option>
+                    </select>
+                    <p id="nota-escopo" class="nota-recorrencia" hidden>Os próximos atendimentos mantêm suas datas; nome, serviço, horário e duração serão atualizados.</p>
+                </section>
                 <button type="submit" class="botao-principal">Salvar agendamento</button>
                 <button type="button" id="whatsapp" class="botao-whatsapp" hidden>Confirmar pelo WhatsApp</button>
                 <button type="button" id="excluir-agendamento" class="botao-excluir" hidden>Excluir agendamento</button>
@@ -111,8 +134,8 @@
     <script defer crossorigin="anonymous" src="https://www.gstatic.com/firebasejs/12.11.0/firebase-app-compat.js"></script>
     <script defer crossorigin="anonymous" src="https://www.gstatic.com/firebasejs/12.11.0/firebase-auth-compat.js"></script>
     <script defer crossorigin="anonymous" src="https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore-compat.js"></script>
-    <script defer src="script.js?v=2"></script>
-    <script defer src="sync.js?v=2"></script>
+    <script defer src="script.js?v=3"></script>
+    <script defer src="sync.js?v=3"></script>
     <script>
         if ("serviceWorker" in navigator && location.protocol !== "file:") {
             window.addEventListener("load", () => {
